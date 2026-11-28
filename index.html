@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ritmo Arcade - Juego Musical</title>
+  <title>Ritmo Arcade - Detector Automático de Ritmo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* Configuración base y prevención de zoom/scroll en pantalla táctil */
@@ -31,7 +31,7 @@
       overflow: hidden;
     }
 
-    /* Contenedor del menú de canciones */
+    /* Contenedor del menú principal */
     .menu-shell {
       width: 100%;
       max-width: 520px;
@@ -59,11 +59,30 @@
     }
 
     .status-panel {
-      background: rgba(15, 6, 38, 0.84);
-      border: 2px solid rgba(114, 239, 221, 0.4);
+      background: rgba(15, 6, 38, 0.86);
+      border: 2px solid rgba(114, 239, 221, 0.42);
       border-radius: 20px;
       padding: 13px 14px;
       box-shadow: 0 10px 24px rgba(10, 3, 28, 0.42);
+    }
+
+    /* Selector de intensidad / sensibilidad del detector de ritmo */
+    .density-pill {
+      padding: 6px 12px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .density-pill.active {
+      background: linear-gradient(135deg, #00f5d4 0%, #00bbf9 100%);
+      color: #071928;
+      border-color: #ffffff;
     }
 
     /* Tarjetas del catálogo de canciones */
@@ -177,12 +196,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      background: rgba(15, 6, 36, 0.88);
+      background: rgba(15, 6, 36, 0.9);
       border-bottom: 1px solid rgba(255, 255, 255, 0.22);
       z-index: 45;
     }
 
-    /* Banner compacto dentro del tablero con el estado del MP3 */
+    /* Banner compacto dentro del tablero con diagnóstico del detector y audio */
     .in-game-banner {
       position: fixed;
       top: 56px;
@@ -190,7 +209,7 @@
       transform: translateX(-50%);
       width: calc(100% - 16px);
       max-width: 520px;
-      background: rgba(15, 6, 36, 0.88);
+      background: rgba(15, 6, 36, 0.9);
       border: 1.5px solid rgba(255, 255, 255, 0.25);
       border-radius: 14px;
       padding: 7px 11px;
@@ -233,12 +252,12 @@
     .recorder-drawer {
       display: none;
       position: fixed;
-      top: 106px;
+      top: 108px;
       left: 50%;
       transform: translateX(-50%);
       width: calc(100% - 20px);
       max-width: 480px;
-      background: rgba(16, 7, 38, 0.95);
+      background: rgba(16, 7, 38, 0.96);
       border: 2px solid rgba(255, 255, 255, 0.28);
       border-radius: 18px;
       padding: 12px 14px;
@@ -247,6 +266,28 @@
     }
 
     .recorder-drawer.open {
+      display: block;
+    }
+
+    /* Overlay rápido mientras se analiza la onda del MP3 */
+    .analyzing-pill {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 6, 38, 0.94);
+      border: 2px solid #00f5d4;
+      border-radius: 20px;
+      padding: 16px 20px;
+      text-align: center;
+      z-index: 48;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+      max-width: 340px;
+      width: calc(100% - 32px);
+    }
+
+    .analyzing-pill.show {
       display: block;
     }
 
@@ -355,7 +396,7 @@
       }
     }
 
-    /* Teclas / notas que caen al ritmo de la música */
+    /* Teclas / notas que caen sobre los golpes detectados del MP3 */
     .note-tile {
       position: absolute;
       top: 0;
@@ -438,23 +479,23 @@
   <main id="songMenu" class="menu-shell">
     <header class="menu-header">
       <div class="text-xs font-extrabold tracking-widest uppercase text-pink-200 mb-1">
-        Ritmo Arcade · 3 Carriles
+        Ritmo Arcade · Detector Automático Web Audio
       </div>
       <h1 class="menu-title">RITMO ARCADE</h1>
       <p class="text-xs sm:text-sm text-purple-100 mt-1">
-        Toca las teclas exactamente al pasar por la línea brillante al ritmo de la música.
+        Analiza automáticamente los golpes de tu MP3 para que las teclas caigan al ritmo real de la música.
       </p>
     </header>
 
-    <!-- Estado de audio y carga directa del MP3 del teléfono -->
-    <section class="status-panel" aria-label="Estado de audio MP3">
+    <!-- Diagnóstico de audio, densidad de notas y carga local desde teléfono -->
+    <section class="status-panel flex flex-col gap-3" aria-label="Configuración y diagnóstico de audio">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="min-w-0">
           <div class="text-[11px] font-black uppercase tracking-wider text-cyan-300">
-            Audio MP3 y sincronización musical
+            Detector de golpes MP3 y audio
           </div>
           <div id="menuAudioStatus" class="text-xs text-purple-100/95 break-words mt-0.5">
-            Listo para reproducir "bts dinamyte.mp3" desde tu repo o cargar un MP3 desde tu teléfono.
+            Listo para analizar "bts dinamyte.mp3" desde tu repo o cargar un MP3 desde tu teléfono.
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -463,6 +504,14 @@
           </button>
         </div>
         <input id="phoneMp3Input" type="file" accept=".mp3,audio/mpeg,audio/*" class="hidden" />
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/15">
+        <span class="text-xs font-extrabold text-pink-100">Intensidad de teclas:</span>
+        <div class="flex items-center gap-1.5" role="group" aria-label="Selector de intensidad">
+          <button id="densityNormalBtn" class="density-pill active" type="button">Normal</button>
+          <button id="densityIntenseBtn" class="density-pill" type="button">Intenso</button>
+        </div>
       </div>
     </section>
 
@@ -487,26 +536,37 @@
       </div>
     </header>
 
-    <!-- Banner compacto en pantalla con estado del MP3 y reintento de 1 toque -->
+    <!-- Banner compacto en pantalla con conteo de golpes detectados y estado de audio -->
     <div class="in-game-banner" role="status" aria-live="polite">
       <div id="inGameAudioStatus" class="text-[11px] sm:text-xs font-semibold text-purple-100 truncate">
-        Cargando MP3...
+        Analizando ritmo del MP3...
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="retryAudioBtn" class="hud-btn restart" type="button">Reintentar MP3</button>
+        <button id="inGameDensityBtn" class="hud-btn" type="button">Normal</button>
+        <button id="retryAudioBtn" class="hud-btn restart" type="button">Reintentar</button>
       </div>
     </div>
 
-    <!-- Grabador de beats { timeMs, lane } -->
+    <!-- Indicador mientras Web Audio API analiza la onda -->
+    <div id="analyzingPill" class="analyzing-pill" role="status">
+      <div class="text-xs font-black uppercase tracking-wider text-cyan-300 mb-1">
+        Analizando ritmo musical
+      </div>
+      <div id="analyzingText" class="text-xs text-purple-100">
+        Detectando golpes reales de batería y melodía en el MP3...
+      </div>
+    </div>
+
+    <!-- Grabador opcional de beats { timeMs, lane } -->
     <aside id="recorderDrawer" class="recorder-drawer" aria-label="Grabador de ritmo">
       <div class="flex items-center justify-between gap-2 mb-2">
         <span class="text-xs font-black uppercase tracking-wider text-amber-300">
-          Grabador de notas ({ timeMs, lane })
+          Grabador manual ({ timeMs, lane })
         </span>
         <span id="recCountLabel" class="text-xs font-extrabold text-cyan-300">0 notas</span>
       </div>
       <p class="text-[11px] text-purple-100/90 mb-2.5">
-        Activa <strong>Iniciar grabación</strong> y toca los carriles (o <strong>A / S / D</strong>) al ritmo de tu canción para guardar tus propios tiempos.
+        Si además quieres grabar tu propio mapa, activa <strong>Iniciar grabación</strong> y toca los carriles (o <strong>A / S / D</strong>).
       </p>
       <div class="flex flex-wrap gap-2">
         <button id="recArmBtn" class="hud-btn" type="button">Iniciar grabación</button>
@@ -569,12 +629,12 @@
     (function () {
       "use strict";
 
-      // Catálogo de canciones: la primera apunta directamente a bts dinamyte.mp3 en tu repositorio Ck-Tile-new-1
+      // Catálogo de canciones: la pista principal apunta a bts dinamyte.mp3 y sus rutas de respaldo
       const SONGS = [
         {
           id: "bts-dynamite",
           title: "BTS - DYNAMITE",
-          artist: "Repo Ck-Tile-new-1",
+          artist: "Auto-Detector MP3",
           badge: "EN ALTA",
           badgeType: "hot",
           stars: 3,
@@ -582,15 +642,15 @@
           icon: "🕺",
           coverBg: "linear-gradient(135deg, #ff5cd6 0%, #ff8e3c 100%)",
           bpm: 114,
-          fallDuration: 1520,
+          fallDuration: 1500,
           durationMs: 36000,
           audioSrc: "./bts%20dinamyte.mp3",
           fallbackAudioSrcs: [
             "./bts dinamyte.mp3",
             "bts%20dinamyte.mp3",
             "bts dinamyte.mp3",
-            "./musica/bts%20dinamyte.mp3",
-            "./musica/audio.mp3"
+            "./musica/audio.mp3",
+            "./musica/bts%20dinamyte.mp3"
           ],
           customNotes: null,
           rhythmBeats: [0, 0.5, 1, 2, 2.5, 3, 3.5],
@@ -690,14 +750,15 @@
       const ACTIVE_ZONE_TOP_RATIO = 0.34;
       const HIT_ZONE_BELOW_LINE = 104;
       const MAX_LIVES = 3;
-      const MIN_NOTE_GAP_MS = 260;
 
-      // Referencias de elementos HTML
+      // Referencias de interfaz
       const songMenuEl = document.getElementById("songMenu");
       const songListEl = document.getElementById("songList");
       const menuAudioStatusEl = document.getElementById("menuAudioStatus");
       const loadPhoneMp3BtnEl = document.getElementById("loadPhoneMp3Btn");
       const phoneMp3InputEl = document.getElementById("phoneMp3Input");
+      const densityNormalBtnEl = document.getElementById("densityNormalBtn");
+      const densityIntenseBtnEl = document.getElementById("densityIntenseBtn");
 
       const lanesBoardEl = document.getElementById("lanesBoard");
       const laneEls = Array.from(document.querySelectorAll(".lane"));
@@ -714,10 +775,14 @@
       const hudScoreEl = document.getElementById("hudScore");
       const hudComboEl = document.getElementById("hudCombo");
       const inGameAudioStatusEl = document.getElementById("inGameAudioStatus");
+      const inGameDensityBtnEl = document.getElementById("inGameDensityBtn");
       const retryAudioBtnEl = document.getElementById("retryAudioBtn");
       const menuBtnEl = document.getElementById("menuBtn");
       const recToggleBtnEl = document.getElementById("recToggleBtn");
       const restartBtnEl = document.getElementById("restartBtn");
+
+      const analyzingPillEl = document.getElementById("analyzingPill");
+      const analyzingTextEl = document.getElementById("analyzingText");
 
       const recorderDrawerEl = document.getElementById("recorderDrawer");
       const recCountLabelEl = document.getElementById("recCountLabel");
@@ -737,8 +802,9 @@
       const resultRetryBtnEl = document.getElementById("resultRetryBtn");
       const resultMenuBtnEl = document.getElementById("resultMenuBtn");
 
-      // Estado del juego y del reproductor MP3
+      // Estado general del juego y del analizador de audio
       let currentSong = SONGS[0];
+      let densityMode = "normal"; // "normal" o "intense"
       let isPlaying = false;
       let startPerfMs = 0;
       let animFrameId = null;
@@ -748,6 +814,10 @@
       let audioSessionId = 0;
       let phoneMp3ObjectUrl = null;
       let phoneMp3FileName = "";
+      let detectedBeatCount = 0;
+
+      // Caché de análisis por URL + modo de intensidad para evitar re-analizar si ya se procesó
+      const analyzedChartCache = new Map();
 
       let isRecordingBeats = false;
       let recordedBeats = [];
@@ -771,7 +841,30 @@
         }
       }
 
-      // Devuelve el reloj maestro en ms: usa audio.currentTime * 1000 cuando el MP3 suena
+      function showAnalyzingOverlay(show, msg) {
+        if (!analyzingPillEl) return;
+        if (msg && analyzingTextEl) {
+          analyzingTextEl.textContent = msg;
+        }
+        analyzingPillEl.classList.toggle("show", Boolean(show));
+      }
+
+      function updateDensityUI() {
+        const isIntense = densityMode === "intense";
+        if (densityNormalBtnEl) densityNormalBtnEl.classList.toggle("active", !isIntense);
+        if (densityIntenseBtnEl) densityIntenseBtnEl.classList.toggle("active", isIntense);
+        if (inGameDensityBtnEl) inGameDensityBtnEl.textContent = isIntense ? "Intenso" : "Normal";
+      }
+
+      function setDensityMode(nextMode) {
+        densityMode = nextMode === "intense" ? "intense" : "normal";
+        updateDensityUI();
+        if (isPlaying) {
+          startSong(currentSong.id);
+        }
+      }
+
+      // Reloj maestro en ms sincronizado con audio.currentTime * 1000 cuando el MP3 está activo
       function getSongElapsedMs() {
         if (usingRealAudio && bgAudio && !Number.isNaN(bgAudio.currentTime)) {
           return Math.max(0, bgAudio.currentTime * 1000);
@@ -855,7 +948,7 @@
         hudComboEl.textContent = `${combo}x`;
       }
 
-      // Penalización de vida sin pitidos sintéticos (solo feedback visual)
+      // Penalización visual de vida (sin pitidos sintéticos al tocar)
       function applyMistake(reasonLabel, laneIndex) {
         if (typeof laneIndex === "number") {
           triggerLaneFlash(laneIndex, true);
@@ -907,11 +1000,10 @@
         activeNotes.push(note);
       }
 
-      // Al tocar un carril solo suena la canción; toda la respuesta al toque es 100% visual
+      // Al tocar un carril solo suena la canción; toda la retroalimentación es 100% visual
       function handleLaneHit(laneIndex) {
         if (!isPlaying) return;
 
-        // Si el usuario toca el tablero antes de que arranque el MP3, reintenta reproducirlo al instante
         if (bgAudio && bgAudio.paused && !bgAudio.ended) {
           bgAudio.play().catch(() => {});
         }
@@ -950,7 +1042,6 @@
           }
         }
 
-        // Tocar un carril vacío sin nota en zona activa resta 1 vida
         if (!bestNote) {
           applyMistake("FALLO", laneIndex);
           return;
@@ -1043,7 +1134,6 @@
               }
             }
 
-            // Si la nota cruza por debajo de la línea de golpe sin ser tocada -> Miss (-1 vida)
             if (topY > hitCenterY + HIT_ZONE_BELOW_LINE) {
               const missedLane = n.lane;
               removeNoteDom(n, false);
@@ -1072,14 +1162,201 @@
       function stopSongLoop() {
         isPlaying = false;
         stopRealAudio();
+        showAnalyzingOverlay(false);
         if (animFrameId) {
           cancelAnimationFrame(animFrameId);
           animFrameId = null;
         }
       }
 
-      // Construye notas sincronizadas con el BPM y las subdivisiones rítmicas del compás sin apilarse
-      function buildChartForSong(song, targetDurationMs) {
+      // =========================================================================
+      // DETECTOR AUTOMÁTICO DE GOLPES Y ONSETS MEDIANTE WEB AUDIO API
+      // Analiza la energía de graves/medios y flujo positivo (transientes) del MP3
+      // para colocar cada tecla exactamente sobre los golpes reales de la música.
+      // =========================================================================
+      async function detectOnsetsFromAudioUrl(audioUrl, mode) {
+        const cacheKey = `${audioUrl}::${mode}`;
+        if (analyzedChartCache.has(cacheKey)) {
+          return analyzedChartCache.get(cacheKey);
+        }
+
+        const response = await fetch(audioUrl);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const arrayBuffer = await response.arrayBuffer();
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          throw new Error("Web Audio API no disponible");
+        }
+
+        const tempCtx = new AudioCtx();
+        let audioBuffer = null;
+        try {
+          audioBuffer = await tempCtx.decodeAudioData(arrayBuffer.slice(0));
+        } finally {
+          if (tempCtx && typeof tempCtx.close === "function") {
+            tempCtx.close().catch(() => {});
+          }
+        }
+
+        const sampleRate = audioBuffer.sampleRate;
+        const channelCount = audioBuffer.numberOfChannels;
+        const totalSamples = audioBuffer.length;
+        const durationMs = Math.round(audioBuffer.duration * 1000);
+
+        // Mezcla a mono
+        const mono = new Float32Array(totalSamples);
+        for (let ch = 0; ch < channelCount; ch++) {
+          const data = audioBuffer.getChannelData(ch);
+          for (let i = 0; i < totalSamples; i++) {
+            mono[i] += data[i] / channelCount;
+          }
+        }
+
+        // Análisis por ventanas de ~20ms con paso de 10ms (100 cuadros por segundo)
+        const hopSize = Math.max(128, Math.floor(sampleRate * 0.01));
+        const frameSize = hopSize * 2;
+        const frameCount = Math.max(1, Math.floor((totalSamples - frameSize) / hopSize));
+
+        // Filtro paso-bajo simple (graves/bombo) y paso-alto (caja/voz/brillo) para flujo espectral dual
+        const bassFlux = new Float32Array(frameCount);
+        const midFlux = new Float32Array(frameCount);
+        const totalEnergy = new Float32Array(frameCount);
+
+        let lpState = 0;
+        const lpAlpha = 0.14; // Aísla graves (~bombo y bajo)
+        let prevBass = 0;
+        let prevMid = 0;
+
+        for (let f = 0; f < frameCount; f++) {
+          const offset = f * hopSize;
+          let bassSum = 0;
+          let midSum = 0;
+
+          for (let i = 0; i < frameSize; i++) {
+            const x = mono[offset + i];
+            lpState += lpAlpha * (x - lpState);
+            const hp = x - lpState;
+            bassSum += lpState * lpState;
+            midSum += hp * hp;
+          }
+
+          const bassRms = Math.sqrt(bassSum / frameSize);
+          const midRms = Math.sqrt(midSum / frameSize);
+          totalEnergy[f] = bassRms * 1.25 + midRms;
+
+          // Flujo positivo (subida súbita de energía = ataque de golpe o sílaba fuerte)
+          bassFlux[f] = Math.max(0, bassRms - prevBass);
+          midFlux[f] = Math.max(0, midRms - prevMid);
+
+          prevBass = bassRms;
+          prevMid = midRms;
+        }
+
+        // Combinación ponderada de ataque grave + ataque medio/vocal
+        const onsetCurve = new Float32Array(frameCount);
+        let maxEnergy = 0.0001;
+        for (let f = 0; f < frameCount; f++) {
+          onsetCurve[f] = bassFlux[f] * 1.65 + midFlux[f] * 1.15;
+          if (totalEnergy[f] > maxEnergy) {
+            maxEnergy = totalEnergy[f];
+          }
+        }
+
+        // Umbral adaptativo local + separación mínima garantizada para que no se encimen teclas
+        const isIntense = mode === "intense";
+        const minGapMs = isIntense ? 245 : 375;
+        const thresholdMultiplier = isIntense ? 1.38 : 1.72;
+        const windowHalf = 22; // ~220ms a cada lado para medir el promedio local
+        const minStartMs = 950; // Margen inicial para ver bajar las primeras teclas
+
+        const rawPeaks = [];
+        let lastAcceptedMs = -Infinity;
+
+        for (let f = 2; f < frameCount - 2; f++) {
+          const timeMs = Math.round((f * hopSize * 1000) / sampleRate);
+          if (timeMs < minStartMs || timeMs > durationMs - 400) continue;
+
+          // Ignora silencios suaves
+          if (totalEnergy[f] < maxEnergy * 0.11) continue;
+
+          const cur = onsetCurve[f];
+          // Debe ser máximo local estricto
+          if (
+            cur <= onsetCurve[f - 1] ||
+            cur < onsetCurve[f + 1] ||
+            cur <= onsetCurve[f - 2] ||
+            cur < onsetCurve[f + 2]
+          ) {
+            continue;
+          }
+
+          const wStart = Math.max(0, f - windowHalf);
+          const wEnd = Math.min(frameCount - 1, f + windowHalf);
+          let localSum = 0;
+          for (let k = wStart; k <= wEnd; k++) {
+            localSum += onsetCurve[k];
+          }
+          const localMean = localSum / (wEnd - wStart + 1);
+
+          if (cur > localMean * thresholdMultiplier && cur > 0.0035) {
+            if (timeMs - lastAcceptedMs >= minGapMs) {
+              rawPeaks.push({
+                timeMs,
+                strength: cur / Math.max(0.0001, localMean)
+              });
+              lastAcceptedMs = timeMs;
+            } else if (rawPeaks.length > 0) {
+              // Si hay un golpe mucho más fuerte muy cerca, reemplaza el anterior sin encimar
+              const prevPeak = rawPeaks[rawPeaks.length - 1];
+              if (
+                cur / Math.max(0.0001, localMean) > prevPeak.strength * 1.35 &&
+                (rawPeaks.length === 1 || timeMs - rawPeaks[rawPeaks.length - 2].timeMs >= minGapMs)
+              ) {
+                prevPeak.timeMs = timeMs;
+                prevPeak.strength = cur / Math.max(0.0001, localMean);
+                lastAcceptedMs = timeMs;
+              }
+            }
+          }
+        }
+
+        // Asignación musical de carriles según la intensidad de cada golpe
+        const notes = [];
+        let prevLane = 1;
+        for (let i = 0; i < rawPeaks.length; i++) {
+          const peak = rawPeaks[i];
+          let lane = i % LANE_COUNT;
+
+          if (peak.strength >= 2.6) {
+            // Golpes muy marcados alternan entre carriles exteriores o cambian con energía
+            lane = prevLane === 0 ? 2 : prevLane === 2 ? 0 : i % 2 === 0 ? 0 : 2;
+          } else {
+            // Evita repetir más de 2 veces seguidas el mismo carril para mayor fluidez
+            const candidate = (prevLane + (i % 2 === 0 ? 1 : 2)) % LANE_COUNT;
+            lane = candidate;
+          }
+          prevLane = lane;
+
+          notes.push({
+            id: i,
+            lane,
+            hitTimeMs: peak.timeMs,
+            spawned: false,
+            hit: false,
+            el: null
+          });
+        }
+
+        const result = { notes, durationMs };
+        analyzedChartCache.set(cacheKey, result);
+        return result;
+      }
+
+      // Generador rítmico de respaldo (solo si una canción no tiene MP3 o el navegador impide decodificar)
+      function buildFallbackChartForSong(song, targetDurationMs) {
         if (Array.isArray(song.customNotes) && song.customNotes.length > 0) {
           return [...song.customNotes]
             .map((raw, idx) => ({
@@ -1096,13 +1373,18 @@
         const notesList = [];
         const beatMs = 60000 / Math.max(60, Number(song.bpm) || 120);
         const barMs = beatMs * 4;
-        const subdivisions = Array.isArray(song.rhythmBeats) && song.rhythmBeats.length > 0
-          ? song.rhythmBeats
-          : [0, 1, 2, 3];
-        const steps = Array.isArray(song.patternSteps) && song.patternSteps.length > 0
-          ? song.patternSteps
-          : [0, 1, 2];
+        const subdivisions =
+          densityMode === "intense"
+            ? [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]
+            : Array.isArray(song.rhythmBeats) && song.rhythmBeats.length > 0
+            ? song.rhythmBeats
+            : [0, 1, 2, 3];
+        const steps =
+          Array.isArray(song.patternSteps) && song.patternSteps.length > 0
+            ? song.patternSteps
+            : [0, 1, 2];
 
+        const minGap = densityMode === "intense" ? 240 : 340;
         const firstBeatStartMs = Math.ceil((song.fallDuration + 320) / beatMs) * beatMs;
         const endMs = Math.max(firstBeatStartMs + barMs, targetDurationMs || song.durationMs);
 
@@ -1113,13 +1395,13 @@
           for (let s = 0; s < subdivisions.length; s++) {
             const hitTimeMs = Math.round(barStart + subdivisions[s] * beatMs);
             if (hitTimeMs > endMs) break;
-            if (hitTimeMs - lastHitTime < MIN_NOTE_GAP_MS) continue;
+            if (hitTimeMs - lastHitTime < minGap) continue;
 
             const lane = steps[idx % steps.length] % LANE_COUNT;
             notesList.push({
               id: idx,
-              lane: lane,
-              hitTimeMs: hitTimeMs,
+              lane,
+              hitTimeMs,
               spawned: false,
               hit: false,
               el: null
@@ -1132,7 +1414,7 @@
         return notesList;
       }
 
-      // Grabador de patrones personalizados
+      // Grabador manual opcional
       function updateRecorderButtons() {
         recCountLabelEl.textContent = `${recordedBeats.length} notas`;
         recArmBtnEl.textContent = isRecordingBeats ? "Detener grabación" : "Iniciar grabación";
@@ -1200,7 +1482,7 @@
         showGrade("NOTAS LIMPIADAS", "#ffd166");
       });
 
-      // Carga local desde el teléfono sin recargar la página ni perder el estado
+      // Carga local desde el teléfono sin recargar la página
       loadPhoneMp3BtnEl.addEventListener("click", () => {
         phoneMp3InputEl.click();
       });
@@ -1217,7 +1499,14 @@
         phoneMp3ObjectUrl = URL.createObjectURL(file);
         phoneMp3FileName = file.name;
         SONGS[0].audioSrc = phoneMp3ObjectUrl;
-        setAudioStatus(`MP3 local listo: "${phoneMp3FileName}". Toca JUGAR en BTS - DYNAMITE.`);
+        SONGS[0].customNotes = null;
+        setAudioStatus(`MP3 local listo: "${phoneMp3FileName}". Toca JUGAR para detectar su ritmo.`);
+      });
+
+      densityNormalBtnEl.addEventListener("click", () => setDensityMode("normal"));
+      densityIntenseBtnEl.addEventListener("click", () => setDensityMode("intense"));
+      inGameDensityBtnEl.addEventListener("click", () => {
+        setDensityMode(densityMode === "normal" ? "intense" : "normal");
       });
 
       function renderSongMenu() {
@@ -1234,7 +1523,7 @@
               : "badge-pill badge-classic";
 
           const starsText = "★".repeat(song.stars) + "☆".repeat(Math.max(0, 3 - song.stars));
-          const audioTag = song.audioSrc ? `MP3 (${song.bpm} BPM)` : `Ritmo ${song.bpm} BPM`;
+          const audioTag = song.audioSrc ? "MP3 · Auto-Ritmo" : `Ritmo ${song.bpm} BPM`;
 
           card.innerHTML = `
             <div class="song-cover" style="background: ${song.coverBg};">${song.icon}</div>
@@ -1263,14 +1552,15 @@
         });
       }
 
-      // Reproduce el MP3 con rutas de respaldo y diagnóstico claro si no carga
-      function playSongMp3(song) {
+      // Busca el MP3 válido, analiza sus golpes con Web Audio API y sincroniza la reproducción
+      function playSongMp3AndAnalyze(song) {
         const extraFallbacks = Array.isArray(song.fallbackAudioSrcs) ? song.fallbackAudioSrcs : [];
         const candidates = Array.from(new Set([song.audioSrc, ...extraFallbacks].filter(Boolean)));
 
         if (candidates.length === 0) {
           usingRealAudio = false;
-          setAudioStatus(`Modo visual rítmico (${song.bpm} BPM) · Sin MP3 asignado.`);
+          detectedBeatCount = chartNotes.length;
+          setAudioStatus(`Modo visual rítmico (${song.bpm} BPM) · ${detectedBeatCount} teclas.`);
           return;
         }
 
@@ -1287,21 +1577,66 @@
           if (settled || sessionId !== audioSessionId || !isPlaying) return;
           settled = true;
           usingRealAudio = false;
+          showAnalyzingOverlay(false);
           setAudioStatus(msg);
+        }
+
+        async function runBeatAnalysisAndStartPlayback(url, audioEl) {
+          const hasCustom = Array.isArray(song.customNotes) && song.customNotes.length > 0;
+          if (!hasCustom) {
+            showAnalyzingOverlay(true, "Analizando onda MP3 para detectar los golpes reales...");
+            try {
+              const detected = await detectOnsetsFromAudioUrl(url, densityMode);
+              if (sessionId !== audioSessionId || !isPlaying) return;
+
+              if (detected && Array.isArray(detected.notes) && detected.notes.length >= 6) {
+                song.durationMs = detected.durationMs;
+                clearActiveNotes();
+                chartNotes = detected.notes.map((n) => ({
+                  id: n.id,
+                  lane: n.lane,
+                  hitTimeMs: n.hitTimeMs,
+                  spawned: false,
+                  hit: false,
+                  el: null
+                }));
+                detectedBeatCount = chartNotes.length;
+              }
+            } catch (err) {
+              // Si fetch/decodeAudioData falla por CORS o formato, mantiene el respaldo rítmico
+              detectedBeatCount = chartNotes.length;
+            } finally {
+              showAnalyzingOverlay(false);
+            }
+          } else {
+            detectedBeatCount = chartNotes.length;
+          }
+
+          if (sessionId !== audioSessionId || !isPlaying) return;
+
+          audioEl.currentTime = 0;
+          const playPromise = audioEl.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise.catch(() => {
+              setAudioStatus(
+                `Ritmo listo (${detectedBeatCount} golpes). Toca cualquier carril para iniciar el sonido.`
+              );
+            });
+          }
         }
 
         function tryCandidate(idx) {
           if (settled || sessionId !== audioSessionId || !isPlaying) return;
           if (idx >= candidates.length) {
             const hint = isSandboxPreview
-              ? "Estás en vista previa aislada (no en GitHub Pages). Usa 'Cargar MP3 del teléfono' en el menú."
-              : "No se encontró 'bts dinamyte.mp3' en la URL. Verifica GitHub Pages o usa 'Cargar MP3 del teléfono'.";
+              ? "Vista previa aislada: ábrelo en GitHub Pages o usa 'Cargar MP3 del teléfono'."
+              : "No se encontró el MP3 en el repo. Verifica el nombre o usa 'Cargar MP3 del teléfono'.";
             markFallback(hint);
             return;
           }
 
           const url = candidates[idx];
-          setAudioStatus(`Cargando audio: ${url}`);
+          setAudioStatus(`Cargando y analizando: ${url}`);
 
           let advanced = false;
           let audioEl = null;
@@ -1337,35 +1672,36 @@
               if (!usingRealAudio && !settled) {
                 nextAttempt(
                   isSandboxPreview
-                    ? "La vista previa bloquea archivos del repo. Abre tu URL de GitHub Pages o carga el MP3 desde tu teléfono."
-                    : "Tiempo agotado cargando MP3. Toca 'Reintentar MP3' o cárgalo desde tu teléfono."
+                    ? "La vista previa bloquea el MP3 del repo. Usa GitHub Pages o 'Cargar MP3 del teléfono'."
+                    : "Tiempo agotado cargando MP3. Toca 'Reintentar' o cárgalo desde tu teléfono."
                 );
               }
-            }, 3500);
+            }, 4000);
 
             audioEl.onloadedmetadata = () => {
-              if (sessionId !== audioSessionId || !isPlaying) return;
+              if (advanced || settled || sessionId !== audioSessionId || !isPlaying) return;
+              if (timerId) clearTimeout(timerId);
+              settled = true;
+
               if (Number.isFinite(audioEl.duration) && audioEl.duration > 2) {
                 const realMs = Math.round(audioEl.duration * 1000);
-                currentSong.durationMs = realMs;
-                if (!Array.isArray(currentSong.customNotes) || currentSong.customNotes.length === 0) {
-                  clearActiveNotes();
-                  chartNotes = buildChartForSong(currentSong, realMs);
-                }
+                song.durationMs = realMs;
+                clearActiveNotes();
+                chartNotes = buildFallbackChartForSong(song, realMs);
+                detectedBeatCount = chartNotes.length;
               }
+
+              runBeatAnalysisAndStartPlayback(url, audioEl);
             };
 
             audioEl.onplaying = () => {
-              if (timerId) clearTimeout(timerId);
-              if (settled || sessionId !== audioSessionId || !isPlaying) return;
-              settled = true;
+              if (sessionId !== audioSessionId || !isPlaying) return;
               usingRealAudio = true;
               const labelName = phoneMp3FileName && url.startsWith("blob:") ? phoneMp3FileName : url;
-              setAudioStatus(`Sonando: ${labelName} (${song.bpm} BPM)`);
+              setAudioStatus(`Sonando: ${labelName} · ${detectedBeatCount} golpes detectados`);
             };
 
             audioEl.onended = () => {
-              if (timerId) clearTimeout(timerId);
               if (sessionId === audioSessionId && isPlaying) {
                 finishSong(false);
               }
@@ -1376,22 +1712,14 @@
               nextAttempt(
                 isSandboxPreview
                   ? "Vista previa sin acceso al MP3 del repo. Ábrelo en GitHub Pages o usa 'Cargar MP3 del teléfono'."
-                  : "Error al cargar el MP3 del repo. Revisa el nombre del archivo o usa 'Cargar MP3 del teléfono'."
+                  : "No se pudo abrir el MP3 en esta ruta. Revisa GitHub Pages o usa 'Cargar MP3 del teléfono'."
               );
             };
 
             audioEl.src = url;
             audioEl.load();
-
-            const playPromise = audioEl.play();
-            if (playPromise && typeof playPromise.then === "function") {
-              playPromise.catch(() => {
-                if (timerId) clearTimeout(timerId);
-                nextAttempt("Toca la pantalla o 'Reintentar MP3' para permitir el audio en tu navegador.");
-              });
-            }
           } catch (err) {
-            nextAttempt("No se pudo iniciar el reproductor MP3 en este navegador.");
+            nextAttempt("Error iniciando el reproductor MP3.");
           }
         }
 
@@ -1412,6 +1740,7 @@
         perfectCount = 0;
         goodRegCount = 0;
         updateHud();
+        updateDensityUI();
         updateRecorderButtons();
 
         hudSongNameEl.textContent = currentSong.title;
@@ -1420,11 +1749,12 @@
         document.body.classList.add("in-game");
 
         positionHitRings();
-        chartNotes = buildChartForSong(currentSong, currentSong.durationMs);
+        chartNotes = buildFallbackChartForSong(currentSong, currentSong.durationMs);
+        detectedBeatCount = chartNotes.length;
         startPerfMs = performance.now();
 
         isPlaying = true;
-        playSongMp3(currentSong);
+        playSongMp3AndAnalyze(currentSong);
         animFrameId = requestAnimationFrame(gameLoop);
       }
 
@@ -1491,8 +1821,8 @@
 
       retryAudioBtnEl.addEventListener("click", () => {
         if (!isPlaying) return;
-        stopRealAudio();
-        playSongMp3(currentSong);
+        analyzedChartCache.clear();
+        startSong(currentSong.id);
       });
 
       menuBtnEl.addEventListener("click", returnToMenu);
@@ -1506,6 +1836,7 @@
         }
       });
 
+      updateDensityUI();
       renderSongMenu();
       positionHitRings();
     })();
